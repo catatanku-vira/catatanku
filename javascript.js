@@ -2,7 +2,7 @@
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbymOvrKqSLhunIBj6cu1mX-2jX5Dtrnk0cwxJsa_9Iv4ei4qvnXkmB9Lhl5Hn3dujit/exec',
   CLIENT_ID: '568227159508-em7vtqrhr81kom8bvelr714veosgforp.apps.googleusercontent.com',
-  VERSI: '1.11'
+  VERSI: '1.12'
 };
 // ===============================================================
 
@@ -183,11 +183,11 @@ function barisData(o, status, bisaBatal) {
   else if (o.jenis === 'pengeluaran') judul = o.toko + ' · ' + o.desk + (o.status === 'belum' ? ' (Belum Lunas)' : '');
   else if (o.jenis === 'bayar') { ik = 'lunas'; judul = (o.toko ? o.toko + ' · ' : '') + 'Bayar ' + (o.desk || 'Kasbon') + (o.status === 'lunas' ? ' (Lunas)' : ''); }
   else { ik = 'buku'; judul = (o.sub || '') + ' · ' + o.desk; }
-  const batal = o.status === 'batal';
+  const batal = o.status === 'batal', n = o.jenis === 'bayar' ? 0 : o.nominal || 0;
   const isiBaris = [img(ik), h('div', {cls: 't'}, judul, h('small', {cls: status ? 'pend' : ''}, (batal ? 'Dibatalkan · ' : '') + (status ? status + ' · ' : '') + wkt(o.waktu) + (o.ket ? ' · ' + o.ket : ''))), h('span', {cls: 'v'}, nilai)];
-  if (!bisaBatal || batal || status) return h('div', {cls: 'row' + (batal ? ' batal' : '')}, isiBaris);
-  if (o.jenis === 'bayar') return h('button', {cls: 'row', 'aria-label': 'Batalkan ' + judul, onclick: () => mintaBatal(o, judul + ' ' + nilai)}, isiBaris);
-  return h('button', {cls: 'row', 'aria-label': 'Edit ' + judul, onclick: () => bukaEdit(o)}, isiBaris, h('span', {cls: 'pen kecil', 'aria-hidden': 'true'}, '✎'));
+  if (!bisaBatal || batal || status) return h('div', {cls: 'row' + (batal ? ' batal' : ''), 'data-n': n}, isiBaris);
+  if (o.jenis === 'bayar') return h('button', {cls: 'row', 'data-n': n, 'aria-label': 'Batalkan ' + judul, onclick: () => mintaBatal(o, judul + ' ' + nilai)}, isiBaris);
+  return h('button', {cls: 'row', 'data-n': n, 'aria-label': 'Edit ' + judul, onclick: () => bukaEdit(o)}, isiBaris, h('span', {cls: 'pen kecil', 'aria-hidden': 'true'}, '✎'));
 }
 async function mintaBatal(o, teks) {
   if (!await tanya('Batalkan Catatan Ini?', teks + ' (' + wkt(o.waktu) + '). Angkanya akan dibalik, catatan tetap tersimpan sebagai "Dibatalkan".', {ok: 'Batalkan'})) return;
@@ -219,7 +219,7 @@ function kartuKasbon(k) {
 
 function kartuLunas(x) {
   const tgl = t => new Date(t).toLocaleDateString('id-ID', {day: 'numeric', month: 'short'});
-  return h('div', {cls: 'card k lunasK adaPen'}, pensil(x),
+  return h('div', {cls: 'card k lunasK adaPen', 'data-n': x.nominal || 0}, pensil(x),
     h('div', {cls: 'h'}, h('span', {}, x.toko + ' · ' + x.desk), h('span', {}, ang(x.nominal))), h('div', {cls: 'stamp'}, 'LUNAS'),
     h('div', {cls: 's'}, 'Dicatat ' + tgl(x.waktu) + (x.lunas ? ' · Lunas ' + tgl(x.lunas) : '') + (x.ket ? ' · ' + x.ket : '')));
 }
@@ -387,12 +387,13 @@ async function muatRiwayat(wadah, mode) {
   const jenis = wadah.dataset.jenis, ym = wadah.dataset.ym || ymNow(), key = ym + '|' + jenis;
   mode = mode || (jenis === 'pengeluaran' ? dipilih($('#pgTab')) : '');
   const pilihBln = h('input', {type: 'month', value: ym, max: ymNow(), 'aria-label': 'Pilih bulan', onchange: e => { if (e.target.value) { wadah.dataset.ym = e.target.value; muatRiwayat(wadah); } }});
-  const kepala = h('div', {cls: 'riwHead'}, h('b', {}, 'Riwayat ' + bulanNama(ym)), pilihBln);
+  const kepala = h('div', {cls: 'riwHead'}, h('b', {}, 'Riwayat ' + bulanNama(ym)), pilihBln), cr = kolomCari(wadah);
+  const tampil = (...k) => { const f = document.activeElement === cr.inp; isi(wadah, kepala, cr.bar, cr.info, ...k); if (f) cr.inp.focus(); saring(wadah); };
   let c = S.riw[key];
   if (!c || Date.now() - c.t > 3e5) {
-    isi(wadah, kepala, h('div', {cls: 'card kosong'}, h('span', {cls: 'setir putar', style: 'display:inline-block;width:28px;height:28px'}), h('div', {}, 'Sedang Mengambil Riwayat ' + bulanNama(ym) + '…')));
+    tampil(h('div', {cls: 'card kosong'}, h('span', {cls: 'setir putar', style: 'display:inline-block;width:28px;height:28px'}), h('div', {}, 'Sedang Mengambil Riwayat ' + bulanNama(ym) + '…')));
     const r = await api('riwayat', {bulan: ym, jenis}, 'Ambil Riwayat ' + jenis);
-    if (!r.ok) { isi(wadah, kepala, h('div', {cls: 'card kosong'}, 'Gagal Mengambil Riwayat. ', h('button', {cls: 'btn alt', onclick: () => muatRiwayat(wadah)}, 'Coba Lagi'))); return; }
+    if (!r.ok) { tampil(h('div', {cls: 'card kosong'}, 'Gagal Mengambil Riwayat. ', h('button', {cls: 'btn alt', onclick: () => muatRiwayat(wadah)}, 'Coba Lagi'))); return; }
     c = S.riw[key] = {t: Date.now(), rows: r.data};
   }
   let rows = c.rows;
@@ -405,14 +406,35 @@ async function muatRiwayat(wadah, mode) {
   }
   if (mode === 'lunas') {
     const ls = rows.filter(x => x.jenis === 'pengeluaran' && x.status === 'lunas');
-    return isi(wadah, kepala, ls.length ? ls.map(kartuLunas) : [h('div', {cls: 'card kosong'}, 'Belum Ada Yang Lunas Di Bulan Ini')]);
+    return tampil(ls.length ? ls.map(kartuLunas) : [h('div', {cls: 'card kosong'}, 'Belum Ada Yang Lunas Di Bulan Ini')]);
   }
   const pend = S.q.filter(x => x.aksi === 'simpan' && x.data.jenis === jenis && ym === (x.data.tgl ? x.data.tgl.slice(0, 7) : ymNow()) && (jenis !== 'pribadi' || x.data.sub === dipilih($('#prSub')))).reverse().map(it => barisData(Object.assign({waktu: it.data.tgl ? it.data.tgl + 'T05:00:00Z' : it.t}, it.data), it.st === 'gagal' ? 'Gagal Terkirim' : 'Menunggu Kirim'));
   // catatan batal disembunyikan; bisa dilihat lewat tombol kecil di bawah
   const nBatal = rows.filter(x => x.status === 'batal').length, lihat = wadah.dataset.lihatBatal === '1';
   const list = pend.concat(rows.filter(x => lihat || x.status !== 'batal').slice(0, 300).map(x => barisData(x, '', true)));
   const togel = nBatal ? h('button', {cls: 'lihatBatal', onclick: () => { wadah.dataset.lihatBatal = lihat ? '' : '1'; muatRiwayat(wadah); }}, lihat ? 'Sembunyikan Yang Dibatalkan' : 'Lihat Yang Dibatalkan (' + nBatal + ')') : null;
-  isi(wadah, kepala, h('div', {cls: 'card'}, list.length ? list : [h('div', {cls: 'kosong'}, 'Belum Ada Catatan Di Bulan Ini')]), togel);
+  tampil(h('div', {cls: 'card'}, list.length ? list : [h('div', {cls: 'kosong'}, 'Belum Ada Catatan Di Bulan Ini')]), togel);
+}
+
+// ---------- Cari di riwayat: hanya menyaring yang sudah tampil (bulan terpilih), tanpa panggil server ----------
+function kolomCari(w) {
+  if (w._cari) return w._cari;
+  const inp = h('input', {type: 'search', placeholder: 'Cari Toko Atau Keterangan…', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Cari di riwayat', oninput: () => saring(w)});
+  const x = h('button', {cls: 'cariX', type: 'button', 'aria-label': 'Hapus pencarian', hidden: '', onclick: () => { inp.value = ''; saring(w); inp.focus(); }}, '✕');
+  return w._cari = {bar: h('div', {cls: 'cari'}, inp, x), inp, x, info: h('div', {cls: 'cariInfo', 'aria-live': 'polite', hidden: ''})};
+}
+function saring(w) {
+  const c = w._cari; if (!c) return;
+  const q = c.inp.value.trim().toLowerCase(), el = [...w.querySelectorAll('.row, .lunasK')];
+  let n = 0, tot = 0;
+  el.forEach(e => { const ok = !q || e.textContent.toLowerCase().includes(q); e.hidden = !ok; if (ok && q) { n++; if (!e.classList.contains('batal')) tot += +e.dataset.n || 0; } });
+  c.x.hidden = c.info.hidden = !q;
+  if (q) isi(c.info, h('span', {}, n ? n + ' Catatan Ketemu' : 'Tidak Ada Yang Cocok Di ' + bulanNama(w.dataset.ym || ymNow())), n && w.dataset.jenis !== 'kresek' ? h('b', {}, rp(tot)) : null);
+  if (window.CSS && CSS.highlights && window.Highlight) { // tandai kuning; HP lama cukup tanpa tanda
+    const hl = new Highlight();
+    if (q) el.filter(e => !e.hidden).forEach(e => { const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t; while ((t = tw.nextNode())) { const s = t.data.toLowerCase(); for (let i = s.indexOf(q); i > -1; i = s.indexOf(q, i + q.length)) { const r = new Range(); r.setStart(t, i); r.setEnd(t, i + q.length); hl.add(r); } } });
+    CSS.highlights.set('cari', hl);
+  }
 }
 
 // ---------- Pengaturan ----------
@@ -483,6 +505,7 @@ function buka(id, dariRiwayat) {
   scrollTo(0, 0);
   $$('.hero video').forEach(v => id === 'home' ? v.play().catch(() => {}) : v.pause());
   if (id === 'prib' && !dariRiwayat) delete $('#s-prib .riw').dataset.ym; // buka lagi = kembali ke bulan berjalan
+  const wr = $('#s-' + id + ' .riw'); if (wr && wr._cari && !dariRiwayat) wr._cari.inp.value = ''; // buka lagi = pencarian kosong
   if (id === 'kresek' || id === 'prib') muatRiwayat($('#s-' + id + ' .riw'));
   if (id === 'peng' && dipilih($('#pgTab')) !== 'belum') muatRiwayat($('#s-peng .riw'));
   if (id === 'set') isiMinimal();
@@ -556,7 +579,7 @@ async function segarkan() {
   try {
     await muatRing();
     const w = ['kresek', 'peng', 'prib'].includes(S.layar) ? $('#s-' + S.layar + ' .riw') : null;
-    if (w && !w.hidden && !$('#dlgEdit').open) { // ambil diam-diam, baru ganti tampilan (tanpa kedip loading)
+    if (w && !w.hidden && !$('#dlgEdit').open && !(w._cari && document.activeElement === w._cari.inp)) { // ambil diam-diam, baru ganti tampilan (tanpa kedip loading)
       const ym = w.dataset.ym || ymNow(), r = await api('riwayat', {bulan: ym, jenis: w.dataset.jenis}, 'Segarkan Riwayat');
       if (r.ok) { S.riw[ym + '|' + w.dataset.jenis] = {t: Date.now(), rows: r.data}; muatRiwayat(w); }
     }
