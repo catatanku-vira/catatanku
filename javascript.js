@@ -2,7 +2,7 @@
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbymOvrKqSLhunIBj6cu1mX-2jX5Dtrnk0cwxJsa_9Iv4ei4qvnXkmB9Lhl5Hn3dujit/exec',
   CLIENT_ID: '568227159508-em7vtqrhr81kom8bvelr714veosgforp.apps.googleusercontent.com',
-  VERSI: '1.13'
+  VERSI: '1.14'
 };
 // ===============================================================
 
@@ -175,6 +175,7 @@ function tampil() {
   // kasbon belum lunas
   $('#nBelum').textContent = r.kasbon.length;
   isi($('#pgBelum'), r.kasbon.length ? r.kasbon.map(kartuKasbon) : [h('div', {cls: 'card kosong'}, 'Semua Sudah Lunas, Kapten!')]);
+  saring($('#pgBelumW')); // pencarian tetap berlaku saat daftar diperbarui
   lencana();
 }
 function barisData(o, status, bisaBatal) {
@@ -208,7 +209,7 @@ function kartuKasbon(k) {
     kartuSelesai(true, 'Tersimpan Di HP, Sisa Jadi ' + rp(k.sisa - j));
   }}, 'Simpan Pembayaran');
   box.append(h('div', {cls: 'rpBox'}, inp, tombol000(inp)), sb); pasangRp(inp);
-  return h('div', {cls: 'card k adaPen'}, k.pend ? null : pensil(Object.assign({jenis: 'pengeluaran', status: 'belum'}, k)),
+  return h('div', {cls: 'card k adaPen', 'data-n': k.sisa}, k.pend ? null : pensil(Object.assign({jenis: 'pengeluaran', status: 'belum'}, k)),
     h('div', {cls: 'h'}, h('span', {}, k.toko + ' · ' + k.desk), h('span', {}, ang(k.nominal))),
     h('div', {cls: 's'}, wkt(k.waktu) + ' · ' + (sudah ? 'Sudah Bayar ' + ang(sudah) + ' · ' : 'Belum Bayar · ') + 'Sisa ' + ang(k.sisa) + (k.pend ? ' · Menunggu Kirim' : '') + (k.ket ? ' · ' + k.ket : '')),
     h('div', {cls: 'bar'}, h('i', {style: 'width:' + Math.round(sudah / k.nominal * 100) + '%'})),
@@ -366,7 +367,7 @@ sekali($('#pgSimpan'), () => {
   kartuSelesai(true, 'Tersimpan Di HP: ' + toko + ' · ' + desk + ' ' + rp(nominal));
   $('#pgNom').value = ''; $('#pgKet').value = ''; aturTgl($('#pgTgl'));
 });
-chipsPilih($('#pgTab'), v => { const riw = $('#s-peng .riw'); $('#pgBelum').hidden = v !== 'belum'; riw.hidden = v === 'belum'; if (v !== 'belum') muatRiwayat(riw, v); });
+chipsPilih($('#pgTab'), v => { const riw = $('#s-peng .riw'); $('#pgBelumW').hidden = v !== 'belum'; riw.hidden = v === 'belum'; if (v !== 'belum') muatRiwayat(riw, v); });
 
 // ---------- Pribadi ----------
 chipsPilih($('#prSub'), v => { $('#prNama').textContent = v; $('#prSimpan').textContent = 'Simpan Ke ' + v; muatRiwayat($('#s-prib .riw')); });
@@ -423,13 +424,14 @@ function kolomCari(w) {
   const x = h('button', {cls: 'cariX', type: 'button', 'aria-label': 'Hapus pencarian', hidden: '', onclick: () => { inp.value = ''; saring(w); inp.focus(); }}, '✕');
   return w._cari = {bar: h('div', {cls: 'cari'}, inp, x), inp, x, info: h('div', {cls: 'cariInfo', 'aria-live': 'polite', hidden: ''})};
 }
+{ const w = $('#pgBelumW'), c = kolomCari(w); w.prepend(c.bar, c.info); saring(w); } // cari di Belum Lunas (semua bulan)
 function saring(w) {
   const c = w._cari; if (!c) return;
-  const q = c.inp.value.trim().toLowerCase(), el = [...w.querySelectorAll('.row, .lunasK')];
+  const q = c.inp.value.trim().toLowerCase(), el = [...w.querySelectorAll('.row, .lunasK, .card.k')];
   let n = 0, tot = 0;
   el.forEach(e => { const ok = !q || e.textContent.toLowerCase().includes(q); e.hidden = !ok; if (ok && q) { n++; if (!e.classList.contains('batal')) tot += +e.dataset.n || 0; } });
   c.x.hidden = c.info.hidden = !q;
-  if (q) isi(c.info, h('span', {}, n ? n + ' Catatan Ketemu' : 'Tidak Ada Yang Cocok Di ' + bulanNama(w.dataset.ym || ymNow())), n && w.dataset.jenis !== 'kresek' ? h('b', {}, rp(tot)) : null);
+  if (q) isi(c.info, h('span', {}, n ? n + ' Catatan Ketemu' + (w.id === 'pgBelumW' ? ' · Sisa' : '') : 'Tidak Ada Yang Cocok' + (w.id === 'pgBelumW' ? '' : ' Di ' + bulanNama(w.dataset.ym || ymNow()))), n && w.dataset.jenis !== 'kresek' ? h('b', {}, rp(tot)) : null);
   if (window.CSS && CSS.highlights && window.Highlight) { // tandai kuning; HP lama cukup tanpa tanda
     const hl = new Highlight();
     if (q) el.filter(e => !e.hidden).forEach(e => { const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t; while ((t = tw.nextNode())) { const s = t.data.toLowerCase(); for (let i = s.indexOf(q); i > -1; i = s.indexOf(q, i + q.length)) { const r = new Range(); r.setStart(t, i); r.setEnd(t, i + q.length); hl.add(r); } } });
