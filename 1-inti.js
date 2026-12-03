@@ -3,7 +3,7 @@
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbymOvrKqSLhunIBj6cu1mX-2jX5Dtrnk0cwxJsa_9Iv4ei4qvnXkmB9Lhl5Hn3dujit/exec',
   CLIENT_ID: '568227159508-em7vtqrhr81kom8bvelr714veosgforp.apps.googleusercontent.com',
-  VERSI: '1.16'
+  VERSI: '1.17'
 };
 // ===============================================================
 
@@ -30,6 +30,14 @@ function h(t, a, ...c) {
   for (const x of c.flat()) if (x != null && x !== false) e.append(x instanceof Node ? x : String(x));
   return e;
 }
+// v1.17: semua isian teks (toko, jenis, keterangan, deskripsi, cari) otomatis HURUF BESAR saat diketik
+function kapital(e) {
+  const el = e.target, t = (el.type || '').toLowerCase();
+  if (e.isComposing || !/^(INPUT|TEXTAREA)$/.test(el.tagName) || !['text', 'search', ''].includes(t) || el.inputMode === 'numeric') return;
+  const v = el.value, u = v.toUpperCase(); if (v === u) return;
+  const a = el.selectionStart, b = el.selectionEnd; el.value = u; try { el.setSelectionRange(a, b); } catch (x) {}
+}
+document.addEventListener('input', kapital, true); document.addEventListener('compositionend', kapital, true);
 const img = n => h('img', {src: './img/' + n + '.png', alt: ''});
 const isi = (el, ...c) => { el.replaceChildren(...c.flat().filter(Boolean)); };
 
