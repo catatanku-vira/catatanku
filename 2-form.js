@@ -63,6 +63,8 @@ $$('.angka').forEach(el => { el.addEventListener('focus', () => el.select()); el
 // ---------- pilihan (chips) ----------
 function chipsPilih(wadah, fn) { wadah.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; $$('#' + wadah.id + ' button').forEach(x => x.classList.toggle('on', x === b)); fn && fn(b.dataset.v); }); }
 const dipilih = wadah => { if (wadah.classList.contains('ac')) return wadah.dataset.v || ''; const b = wadah.querySelector('.on'); return b ? b.dataset.v : ''; };
+// v1.18: kosongkan kolom ketik toko/jenis setelah simpan
+const kosongAc = w => { w.dataset.v = ''; const i = w.querySelector('input'), g = w.querySelector('.sg'); if (i) i.value = ''; if (g) g.hidden = true; };
 // kolom ketik + saran (pengganti kotak-kotak pilihan toko/jenis)
 function isiChips(wadah, list, tipe) {
   wadah.classList.add('ac');

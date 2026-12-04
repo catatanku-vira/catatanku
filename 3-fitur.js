@@ -16,7 +16,7 @@ sekali($('#krSimpan'), () => {
   if (arah === 'jual' && pak > stok) return kartuSelesai(false, 'Stok Kresek ' + ukuran + ' Tinggal ' + stok + ' Pak');
   antre('simpan', {jenis: 'kresek', arah, ukuran, pak, toko: arah === 'jual' ? toko : '', tgl: ambilTgl($('#krTgl'))}, (arah === 'masuk' ? 'Stok Masuk ' : 'Jual ') + ukuran);
   kartuSelesai(true, 'Tersimpan, Stok ' + ukuran + ' Jadi ' + (stok + (arah === 'masuk' ? pak : -pak)) + ' Pak');
-  qty.value = '1'; aturTgl($('#krTgl'));
+  qty.value = '1'; kosongAc($('#krToko')); aturTgl($('#krTgl'));
 });
 
 // ---------- Pengeluaran ----------
@@ -28,7 +28,7 @@ sekali($('#pgSimpan'), () => {
   if (cekTgl($('#pgTgl'))) return kartuSelesai(false, cekTgl($('#pgTgl')));
   antre('simpan', {jenis: 'pengeluaran', toko, desk, nominal, status, ket: $('#pgKet').value.trim().slice(0, 120), tgl: ambilTgl($('#pgTgl'))}, 'Pengeluaran ' + toko);
   kartuSelesai(true, 'Tersimpan Di HP: ' + toko + ' · ' + desk + ' ' + rp(nominal));
-  $('#pgNom').value = ''; $('#pgKet').value = ''; aturTgl($('#pgTgl'));
+  $('#pgNom').value = ''; $('#pgKet').value = ''; kosongAc($('#pgToko')); kosongAc($('#pgJenis')); aturTgl($('#pgTgl'));
 });
 chipsPilih($('#pgTab'), v => { const riw = $('#s-peng .riw'); $('#pgBelumW').hidden = v !== 'belum'; riw.hidden = v === 'belum'; if (v !== 'belum') muatRiwayat(riw, v); });
 
