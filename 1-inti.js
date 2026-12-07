@@ -3,7 +3,7 @@
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbymOvrKqSLhunIBj6cu1mX-2jX5Dtrnk0cwxJsa_9Iv4ei4qvnXkmB9Lhl5Hn3dujit/exec',
   CLIENT_ID: '568227159508-em7vtqrhr81kom8bvelr714veosgforp.apps.googleusercontent.com',
-  VERSI: '1.18'
+  VERSI: '1.19'
 };
 // ===============================================================
 
@@ -136,7 +136,7 @@ function lencana() {
 // ---------- ringkasan (server + yang masih di antrean) ----------
 function terimaRing(r) {
   if (!r) return;
-  S.ring = r; LS.set('ring', r); tampil();
+  S.ring = r; LS.set('ring', r); tampil(); typeof infoJual === 'function' && infoJual();
   const a = r.arsip;
   if (a && a.id && LS.get('arsipLihat', '') !== a.id) { LS.set('arsipLihat', a.id); kartuSelesai(true, 'Arsip ' + a.tgl + ': Data Sampai ' + a.sampai + ' Dipindah Ke Arsip', 6000); }
 }

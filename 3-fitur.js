@@ -19,6 +19,20 @@ sekali($('#krSimpan'), () => {
   qty.value = '1'; kosongAc($('#krToko')); aturTgl($('#krTgl'));
 });
 
+// v1.19: info jual terakhir toko + ukuran yang dipilih (dari server + antrean yang belum terkirim). Hanya info, tidak menghalangi simpan.
+function infoJual() {
+  const el = $('#krInfo'), toko = dipilih($('#krToko')), uk = dipilih($('#krUkuran'));
+  if (dipilih($('#krArah')) !== 'jual' || !toko || !uk) { el.hidden = true; return; }
+  let a = ((S.ring || {}).jual || {})[toko + '|' + uk];
+  S.q.forEach(it => { const d = it.data; if (it.aksi !== 'simpan' || d.jenis !== 'kresek' || d.arah !== 'jual' || d.toko !== toko || d.ukuran !== uk || (it.st === 'gagal' && !it.net)) return;
+    const w = d.tgl ? new Date(d.tgl + 'T12:00:00+07:00').toISOString() : new Date(it.t).toISOString(); if (!a || a.w < w) a = {w, pak: d.pak}; });
+  if (!a) { el.textContent = toko + ' Belum Pernah Ambil ' + uk.toUpperCase() + ' (3 Bulan Terakhir)'; el.hidden = false; return; }
+  const hr = Math.round((new Date(hariIni()) - new Date(keTgl(a.w))) / 864e5);
+  el.textContent = toko + ' Terakhir Ambil ' + uk.toUpperCase() + ' ' + a.pak + ' Pak, ' + new Date(a.w).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta'}) + ' (' + (hr <= 0 ? 'Hari Ini' : hr + ' Hari Lalu') + ')';
+  el.hidden = false;
+}
+['click', 'input'].forEach(ev => $('#krSimpan').parentElement.addEventListener(ev, () => setTimeout(infoJual)));
+
 // ---------- Pengeluaran ----------
 sekali($('#pgSimpan'), () => {
   const toko = dipilih($('#pgToko')), desk = dipilih($('#pgJenis')), nominal = nilaiRp($('#pgNom')), status = 'belum'; // semua pengeluaran mulai Belum Lunas
