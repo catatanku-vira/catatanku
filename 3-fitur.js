@@ -81,6 +81,8 @@ async function muatRiwayat(wadah, mode) {
     const tunggu = S.q.filter(x => x.aksi === 'simpan' && x.data.jenis === 'pribadi' && x.data.sub === sub && (x.data.tgl ? x.data.tgl.slice(0, 7) : ymNow()) === ym);
     const tot = rows.filter(x => x.status !== 'batal').reduce((a, x) => a + Number(x.nominal || 0), 0) + tunggu.reduce((a, x) => a + x.data.nominal, 0);
     $('#prTot').textContent = rp(tot); $('#prBln').textContent = bulanNama(ym);
+    const sdh = rows.filter(x => x.status !== 'batal' && diterima(x)).reduce((a, x) => a + Number(x.nominal || 0), 0);
+    $('#prTerima').textContent = 'Sudah Diterima ' + rp(sdh) + ' · Belum ' + rp(tot - sdh);
   }
   if (mode === 'lunas') {
     const ls = rows.filter(x => x.jenis === 'pengeluaran' && x.status === 'lunas');
@@ -106,7 +108,7 @@ function saring(w) {
   const c = w._cari; if (!c) return;
   const q = c.inp.value.trim().toLowerCase(), el = [...w.querySelectorAll('.row, .lunasK, .card.k')];
   let n = 0, tot = 0;
-  el.forEach(e => { const ok = !q || e.textContent.toLowerCase().includes(q); e.hidden = !ok; if (ok && q) { n++; if (!e.classList.contains('batal')) tot += +e.dataset.n || 0; } });
+  el.forEach(e => { const ok = !q || e.textContent.toLowerCase().includes(q); (e.closest('.rowW') || e).hidden = !ok; if (ok && q) { n++; if (!e.classList.contains('batal')) tot += +e.dataset.n || 0; } });
   c.x.hidden = c.info.hidden = !q;
   if (q) isi(c.info, h('span', {}, n ? n + ' Catatan Ketemu' + (w.id === 'pgBelumW' ? ' · Sisa' : '') : 'Tidak Ada Yang Cocok' + (w.id === 'pgBelumW' ? '' : ' Di ' + bulanNama(w.dataset.ym || ymNow()))), n && w.dataset.jenis !== 'kresek' ? h('b', {}, rp(tot)) : null);
   if (window.CSS && CSS.highlights && window.Highlight) { // tandai kuning; HP lama cukup tanpa tanda

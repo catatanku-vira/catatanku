@@ -144,3 +144,8 @@ dialog::backdrop{background:#0008}dialog p{margin:6px 0 10px;font-weight:600;tex
 .cariX{position:absolute;right:0;top:0;width:44px;height:100%;color:var(--merah);font-weight:900}
 .cariInfo{display:flex;justify-content:space-between;gap:8px;margin:0 4px 8px;font-size:13px;font-weight:800;color:var(--coklat)}.cariInfo b{color:var(--merah)}
 ::highlight(cari){background-color:#FAC775;color:#4a2a10}
+
+/* v1.20 tanda uang diterima (Pribadi) */
+.rowW{display:flex;align-items:center;gap:8px;border-bottom:1px dashed #e0b866;padding-left:4px}.rowW:last-child{border:0}.rowW .row{border:0;flex:1;min-width:0}
+.rowW.ok{background:#e3f3e4;border-radius:10px}.terimaB{width:32px;height:32px;border-radius:50%;border:2px solid var(--garis);background:#fff;flex:none;display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px}
+.rowW.ok .terimaB{background:var(--hijau);border-color:var(--hijau)}.tgT{display:inline-block;font-size:11px;background:var(--hijau);color:#fff;border-radius:8px;padding:1px 6px;margin-left:6px;white-space:nowrap;vertical-align:1px}
