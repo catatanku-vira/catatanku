@@ -154,3 +154,5 @@ dialog::backdrop{background:#0008}dialog p{margin:6px 0 10px;font-weight:600;tex
 .okT{color:var(--hijau);font-weight:900}
 .sk{display:block;background:#ead9b8;border-radius:6px;animation:skD 1.2s ease-in-out infinite alternate}.sk1{width:32px;height:32px;border-radius:50%;flex:none}.sk2{width:60%;height:13px}.sk3{width:35%;height:10px;margin-top:6px}.sk4{width:70px;height:13px;flex:none}
 @keyframes skD{to{opacity:.45}}
+.paidT{display:inline-block;background:var(--hijau);color:#fff;font-size:11px;font-weight:900;padding:1px 7px;border-radius:6px;letter-spacing:.5px;margin-left:4px;opacity:1}
+.rowW.ok .row small{opacity:1;color:#7a5a30}

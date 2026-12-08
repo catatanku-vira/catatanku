@@ -3,7 +3,7 @@
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbymOvrKqSLhunIBj6cu1mX-2jX5Dtrnk0cwxJsa_9Iv4ei4qvnXkmB9Lhl5Hn3dujit/exec',
   CLIENT_ID: '568227159508-em7vtqrhr81kom8bvelr714veosgforp.apps.googleusercontent.com',
-  VERSI: '1.21'
+  VERSI: '1.22'
 };
 // ===============================================================
 
@@ -189,10 +189,11 @@ function tampil() {
 }
 const CEK = (() => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; return t.content.firstChild; })();
 const diterima = o => { const t = S.q.filter(x => x.aksi === 'terima' && x.data.id === o.id).pop(); return t ? !!t.data.nilai : !!o.lunas; };
-function tandaTerima(o, nilai) {
-  antre('terima', {jenis: 'pribadi', bulan: keTgl(o.waktu).slice(0, 7), id: o.id, nilai}, (nilai ? 'Tandai Diterima ' : 'Batal Diterima ') + o.desk);
-  kartuSelesai(true, nilai ? 'Ditandai: Uang ' + o.desk + ' Sudah Diterima' : 'Tanda Diterima Dihapus');
-  muatRiwayat($('#s-prib .riw'));
+function tandaTerima(o, nilai) { // Pribadi: uang diterima; Kresek (v1.22): PAID. Hanya penanda, tidak mengubah angka/stok
+  const kr = o.jenis === 'kresek', nama = kr ? (o.arah === 'masuk' ? 'Stok Masuk' : o.toko) + ' ' + o.ukuran : o.desk;
+  antre('terima', {jenis: o.jenis, bulan: keTgl(o.waktu).slice(0, 7), id: o.id, nilai}, (nilai ? (kr ? 'Tandai Paid ' : 'Tandai Diterima ') : (kr ? 'Hapus Paid ' : 'Batal Diterima ')) + nama);
+  kartuSelesai(true, nilai ? (kr ? 'Ditandai PAID: ' + nama : 'Ditandai: Uang ' + nama + ' Sudah Diterima') : (kr ? 'Tanda PAID Dihapus' : 'Tanda Diterima Dihapus'));
+  muatRiwayat($('#s-' + (kr ? 'kresek' : 'prib') + ' .riw'));
 }
 function barisData(o, status, bisaBatal) {
   let ik = 'struk', judul = '', nilai = o.nominal ? rp(o.nominal) : '';
@@ -205,6 +206,12 @@ function barisData(o, status, bisaBatal) {
   if (!bisaBatal || batal || status) return h('div', {cls: 'row' + (batal ? ' batal' : ''), 'data-n': n}, isiBaris);
   if (o.jenis === 'bayar') return h('button', {cls: 'row', 'data-n': n, 'aria-label': 'Batalkan ' + judul, onclick: () => mintaBatal(o, judul + ' ' + nilai)}, isiBaris);
   const tombol = h('button', {cls: 'row', 'data-n': n, 'aria-label': 'Edit ' + judul, onclick: () => bukaEdit(o)}, isiBaris, h('span', {cls: 'pen kecil', 'aria-hidden': 'true'}, '✎'));
+  if (o.jenis === 'kresek') { // v1.22: tanda PAID (hanya penanda, stok tidak berubah)
+    const ok = diterima(o); if (ok) isiBaris[1].querySelector('small').append(' ', h('b', {cls: 'paidT'}, 'PAID'));
+    const b = h('button', {cls: 'terimaB', 'aria-label': ok ? 'Hapus tanda paid' : 'Tandai paid', onclick: () => tandaTerima(o, !ok)});
+    if (ok) b.append(CEK.cloneNode(true));
+    return h('div', {cls: 'rowW' + (ok ? ' ok' : '')}, b, tombol);
+  }
   if (o.jenis !== 'pribadi') return tombol;
   // v1.21: baris Pribadi rapi: judul = keterangan saja, baris 2 = tanggal (+ ✓ Diterima), centang gambar garis di tengah lingkaran
   const ok = diterima(o), kecil = h('small', {}, wkt(o.waktu) + (o.ket ? ' · ' + o.ket : ''));
