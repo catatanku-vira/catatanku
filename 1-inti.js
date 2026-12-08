@@ -3,7 +3,7 @@
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbymOvrKqSLhunIBj6cu1mX-2jX5Dtrnk0cwxJsa_9Iv4ei4qvnXkmB9Lhl5Hn3dujit/exec',
   CLIENT_ID: '568227159508-em7vtqrhr81kom8bvelr714veosgforp.apps.googleusercontent.com',
-  VERSI: '1.20'
+  VERSI: '1.21'
 };
 // ===============================================================
 
@@ -116,14 +116,14 @@ async function kirimQ() {
       const r = await api(it.aksi, it.data, it.label);
       if (r.ok) {
         S.q = S.q.filter(x => x.id !== it.id); simpanQ();
-        terimaRing(r.data.ring); hapusRiw(['bayar', undefined].includes(it.data.jenis) ? 'pengeluaran' : it.data.jenis);
+        terimaRing(r.data.ring); if (r.data.row) riwPasang(r.data.row); hapusRiw(['bayar', undefined].includes(it.data.jenis) ? 'pengeluaran' : it.data.jenis);
       } else {
         it.st = 'gagal'; it.err = r.pesan; it.net = !!r.net; simpanQ();
         if (!r.net) { kartuSelesai(false, 'Gagal Tersimpan: ' + r.pesan + '. Cek Di Antrean.'); muatRing(); }
         else break; // sinyal putus: berhenti, urutan dijaga, dicoba lagi otomatis
       }
     }
-  } finally { qJalan = false; tampil(); tampilAntrean(); }
+  } finally { qJalan = false; tampil(); tampilAntrean(); if (S.q.some(x => x.st === 'tunggu')) setTimeout(kirimQ, 50); } // v1.21: yang masuk saat sedang mengirim langsung ikut dikirim
 }
 setInterval(() => { if (S.q.some(x => x.net || x.st === 'tunggu')) kirimQ(); }, 30000);
 addEventListener('online', kirimQ);
@@ -187,6 +187,7 @@ function tampil() {
   saring($('#pgBelumW')); // pencarian tetap berlaku saat daftar diperbarui
   lencana();
 }
+const CEK = (() => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; return t.content.firstChild; })();
 const diterima = o => { const t = S.q.filter(x => x.aksi === 'terima' && x.data.id === o.id).pop(); return t ? !!t.data.nilai : !!o.lunas; };
 function tandaTerima(o, nilai) {
   antre('terima', {jenis: 'pribadi', bulan: keTgl(o.waktu).slice(0, 7), id: o.id, nilai}, (nilai ? 'Tandai Diterima ' : 'Batal Diterima ') + o.desk);
@@ -205,9 +206,13 @@ function barisData(o, status, bisaBatal) {
   if (o.jenis === 'bayar') return h('button', {cls: 'row', 'data-n': n, 'aria-label': 'Batalkan ' + judul, onclick: () => mintaBatal(o, judul + ' ' + nilai)}, isiBaris);
   const tombol = h('button', {cls: 'row', 'data-n': n, 'aria-label': 'Edit ' + judul, onclick: () => bukaEdit(o)}, isiBaris, h('span', {cls: 'pen kecil', 'aria-hidden': 'true'}, '✎'));
   if (o.jenis !== 'pribadi') return tombol;
-  // v1.20: tanda uang diterima (hanya penanda, nominal tidak berubah)
-  const ok = diterima(o); if (ok) isiBaris[1].insertBefore(h('span', {cls: 'tgT'}, 'Uang Diterima'), isiBaris[1].querySelector('small'));
-  return h('div', {cls: 'rowW' + (ok ? ' ok' : '')}, h('button', {cls: 'terimaB', 'aria-label': ok ? 'Batalkan tanda diterima' : 'Tandai uang diterima', onclick: () => tandaTerima(o, !ok)}, ok ? '✓' : ''), tombol);
+  // v1.21: baris Pribadi rapi: judul = keterangan saja, baris 2 = tanggal (+ ✓ Diterima), centang gambar garis di tengah lingkaran
+  const ok = diterima(o), kecil = h('small', {}, wkt(o.waktu) + (o.ket ? ' · ' + o.ket : ''));
+  if (ok) kecil.append(' · ', h('b', {cls: 'okT'}, '✓ Diterima'));
+  const baris = h('button', {cls: 'row', 'data-n': n, 'aria-label': 'Edit ' + judul, onclick: () => bukaEdit(o)}, h('div', {cls: 't'}, o.desk, kecil), h('span', {cls: 'v'}, nilai), h('span', {cls: 'pen kecil', 'aria-hidden': 'true'}, '✎'));
+  const b = h('button', {cls: 'terimaB', 'aria-label': ok ? 'Batalkan tanda diterima' : 'Tandai uang diterima', onclick: () => tandaTerima(o, !ok)});
+  if (ok) b.append(CEK.cloneNode(true));
+  return h('div', {cls: 'rowW' + (ok ? ' ok' : '')}, b, baris);
 }
 async function mintaBatal(o, teks) {
   if (!await tanya('Batalkan Catatan Ini?', teks + ' (' + wkt(o.waktu) + '). Angkanya akan dibalik, catatan tetap tersimpan sebagai "Dibatalkan".', {ok: 'Batalkan'})) return;

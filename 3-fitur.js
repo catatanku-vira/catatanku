@@ -59,7 +59,14 @@ sekali($('#prSimpan'), () => {
 });
 
 // ---------- Riwayat per bulan (laci): hanya bulan yang dipilih yang dibaca ----------
-function hapusRiw(jenis) { Object.keys(S.riw).forEach(k => { if (k.endsWith('|' + jenis)) delete S.riw[k]; }); if (['kresek', 'peng', 'prib'].includes(S.layar)) muatRiwayat($('#s-' + S.layar + ' .riw')); }
+// v1.21: tidak menghapus salinan (supaya daftar tidak kedip); cukup ditandai basi, diambil ulang diam-diam
+function hapusRiw(jenis) { Object.keys(S.riw).forEach(k => { if (k.endsWith('|' + jenis)) S.riw[k].t = 0; }); if (['kresek', 'peng', 'prib'].includes(S.layar)) muatRiwayat($('#s-' + S.layar + ' .riw')); }
+// baris hasil server langsung dipasang ke salinan riwayat bulan itu (ganti kalau sudah ada, tambah di atas kalau baru)
+function riwPasang(row) {
+  const c = S.riw[keTgl(row.waktu).slice(0, 7) + '|' + (row.jenis === 'bayar' ? 'pengeluaran' : row.jenis)]; if (!c) return;
+  const i = c.rows.findIndex(x => x.id === row.id); i >= 0 ? (c.rows[i] = Object.assign({}, c.rows[i], row)) : c.rows.unshift(row);
+}
+const bayangan = () => h('div', {cls: 'card'}, [1, 2, 3, 4].map(() => h('div', {cls: 'row skR'}, h('span', {cls: 'sk sk1'}), h('div', {cls: 't'}, h('span', {cls: 'sk sk2'}), h('span', {cls: 'sk sk3'})), h('span', {cls: 'sk sk4'}))));
 async function muatRiwayat(wadah, mode) {
   if (!wadah || wadah.hidden) return;
   const jenis = wadah.dataset.jenis, ym = wadah.dataset.ym || ymNow(), key = ym + '|' + jenis;
@@ -68,8 +75,12 @@ async function muatRiwayat(wadah, mode) {
   const kepala = h('div', {cls: 'riwHead'}, h('b', {}, 'Riwayat ' + bulanNama(ym)), pilihBln), cr = kolomCari(wadah);
   const tampil = (...k) => { const f = document.activeElement === cr.inp; isi(wadah, kepala, cr.bar, cr.info, ...k); if (f) cr.inp.focus(); saring(wadah); };
   let c = S.riw[key];
-  if (!c || Date.now() - c.t > 3e5) {
-    tampil(h('div', {cls: 'card kosong'}, h('span', {cls: 'setir putar', style: 'display:inline-block;width:28px;height:28px'}), h('div', {}, 'Sedang Mengambil Riwayat ' + bulanNama(ym) + '…')));
+  if (c && Date.now() - c.t > 3e5 && !wadah._ambil && !S.q.some(x => x.st === 'tunggu')) { // ada salinan: tampilkan dulu, ambil ulang diam-diam setelah antrean kosong
+    wadah._ambil = 1;
+    api('riwayat', {bulan: ym, jenis}, 'Segarkan Riwayat ' + jenis).then(r => { wadah._ambil = 0; if (r.ok) { S.riw[key] = {t: Date.now(), rows: r.data}; if ((wadah.dataset.ym || ymNow()) === ym) muatRiwayat(wadah); } });
+  }
+  if (!c) {
+    tampil(bayangan());
     const r = await api('riwayat', {bulan: ym, jenis}, 'Ambil Riwayat ' + jenis);
     if (!r.ok) { tampil(h('div', {cls: 'card kosong'}, 'Gagal Mengambil Riwayat. ', h('button', {cls: 'btn alt', onclick: () => muatRiwayat(wadah)}, 'Coba Lagi'))); return; }
     c = S.riw[key] = {t: Date.now(), rows: r.data};

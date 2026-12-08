@@ -149,3 +149,8 @@ dialog::backdrop{background:#0008}dialog p{margin:6px 0 10px;font-weight:600;tex
 .rowW{display:flex;align-items:center;gap:8px;border-bottom:1px dashed #e0b866;padding-left:4px}.rowW:last-child{border:0}.rowW .row{border:0;flex:1;min-width:0}
 .rowW.ok{background:#e3f3e4;border-radius:10px}.terimaB{width:32px;height:32px;border-radius:50%;border:2px solid var(--garis);background:#fff;flex:none;display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px}
 .rowW.ok .terimaB{background:var(--hijau);border-color:var(--hijau)}.tgT{display:inline-block;font-size:11px;background:var(--hijau);color:#fff;border-radius:8px;padding:1px 6px;margin-left:6px;white-space:nowrap;vertical-align:1px}
+/* v1.21 baris Pribadi rapi + bayangan loading */
+.terimaB{display:flex;align-items:center;justify-content:center;padding:0;line-height:0;box-sizing:border-box}.terimaB svg{display:block;width:16px;height:16px}
+.okT{color:var(--hijau);font-weight:900}
+.sk{display:block;background:#ead9b8;border-radius:6px;animation:skD 1.2s ease-in-out infinite alternate}.sk1{width:32px;height:32px;border-radius:50%;flex:none}.sk2{width:60%;height:13px}.sk3{width:35%;height:10px;margin-top:6px}.sk4{width:70px;height:13px;flex:none}
+@keyframes skD{to{opacity:.45}}
