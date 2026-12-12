@@ -137,5 +137,10 @@ $('#minSimpan').onclick = e => sibuk(e.target, 'Menyimpan…', async () => {
 });
 function isiMinimal() { const m = (S.ring && S.ring.min) || {}; $('#minK').value = m.kecil || 0; $('#minS').value = m.sedang || 0; $('#minB').value = m.besar || 0; }
 $('#btnIos').onclick = () => tanya('Pasang Di iPhone', 'Buka alamat aplikasi di Safari → ketuk tombol Bagikan (kotak panah ke atas) → pilih "Tambah ke Layar Utama" → Tambah.', {ok: 'Oke'});
-$('#versi').textContent = 'Catatanku Versi ' + CONFIG.VERSI;
+// v1.24: versi tampilan + versi server dalam satu baris; kalau beda, diberi tanda supaya ketahuan mana yang belum diganti
+function tulisVersi() {
+  const sv = (S.ring || {}).srv || '1.23 atau lebih lama', sama = sv === CONFIG.VERSI;
+  $('#versi').textContent = 'Catatanku Versi ' + CONFIG.VERSI + ' · Server ' + sv + (sama ? ' ✓' : ' ⚠ Belum Sama');
+}
+tulisVersi();
 
