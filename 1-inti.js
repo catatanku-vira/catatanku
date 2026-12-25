@@ -3,7 +3,7 @@
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbymOvrKqSLhunIBj6cu1mX-2jX5Dtrnk0cwxJsa_9Iv4ei4qvnXkmB9Lhl5Hn3dujit/exec',
   CLIENT_ID: '568227159508-em7vtqrhr81kom8bvelr714veosgforp.apps.googleusercontent.com',
-  VERSI: '1.25'
+  VERSI: '1.26'
 };
 // ===============================================================
 
@@ -237,7 +237,11 @@ function riwBayar(k) {
   const isi = tampilLs.length ? tampilLs.map(b => h('div', {cls: 'rbI'}, h('div', {cls: 'rbT'}, h('small', {}, wkt(b.waktu)), h('b', {}, rp(b.nominal))),
       h('button', {cls: 'rbB', 'aria-label': 'Batalkan pembayaran ' + rp(b.nominal), onclick: () => mintaBatal(b, 'Pembayaran ' + k.toko + ' ' + rp(b.nominal))}, 'Batalkan')))
     : [h('small', {cls: 'rbK'}, (S.byr && S.byr.data) ? 'Pembayaran Lama Sudah Diarsip' : 'Memuat Riwayat Bayar…')];
-  return h('div', {cls: 'rb'}, h('div', {cls: 'rbJ'}, 'Riwayat Bayar'), ...isi);
+  // v1.26: bisa dibuka-tutup (awalnya tertutup), posisinya diingat selama aplikasi terbuka
+  const bk = (S.rbBuka = S.rbBuka || new Set()).has(k.id), box = h('div', {cls: 'rbIsi', hidden: !bk}, ...isi);
+  const jdl = h('button', {cls: 'rbJ', 'aria-expanded': String(bk), onclick: () => { const b = box.hidden; box.hidden = !b; jdl.setAttribute('aria-expanded', String(b)); b ? S.rbBuka.add(k.id) : S.rbBuka.delete(k.id); }},
+    h('span', {}, 'Riwayat Bayar' + (tampilLs.length ? ' (' + tampilLs.length + ')' : '')), h('span', {cls: 'rbP', 'aria-hidden': 'true'}));
+  return h('div', {cls: 'rb'}, jdl, box);
 }
 async function muatBayar() { // ambil sekali tiap ada perubahan sisa kasbon
   const ks = (efektif() || {}).kasbon || [], sig = ks.map(k => k.id + ':' + k.sisa).join('|');
