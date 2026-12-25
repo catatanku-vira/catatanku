@@ -3,7 +3,7 @@
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbymOvrKqSLhunIBj6cu1mX-2jX5Dtrnk0cwxJsa_9Iv4ei4qvnXkmB9Lhl5Hn3dujit/exec',
   CLIENT_ID: '568227159508-em7vtqrhr81kom8bvelr714veosgforp.apps.googleusercontent.com',
-  VERSI: '1.24'
+  VERSI: '1.25'
 };
 // ===============================================================
 
@@ -184,6 +184,7 @@ function tampil() {
   // kasbon belum lunas
   $('#nBelum').textContent = r.kasbon.length;
   isi($('#pgBelum'), r.kasbon.length ? r.kasbon.map(kartuKasbon) : [h('div', {cls: 'card kosong'}, 'Semua Sudah Lunas, Kapten!')]);
+  if (S.tok) setTimeout(muatBayar);
   saring($('#pgBelumW')); // pencarian tetap berlaku saat daftar diperbarui
   lencana();
 }
@@ -229,6 +230,21 @@ async function mintaBatal(o, teks) {
   kartuSelesai(true, 'Dibatalkan, Tinggal Catat Ulang Yang Benar');
   if (['kresek', 'peng', 'prib'].includes(S.layar)) muatRiwayat($('#s-' + S.layar + ' .riw'));
 }
+// v1.25: Riwayat Bayar di kartu kasbon + Batalkan per pembayaran (memakai batal_ yang sudah ada: sisa kembali naik)
+function riwBayar(k) {
+  const bt = new Set(S.q.filter(x => x.aksi === 'batal').map(x => x.data.id)), ls = ((S.byr || {}).data || {})[k.id] || [], tampilLs = ls.filter(b => !bt.has(b.id));
+  const sudah = k.nominal - k.sisa; if (!sudah && !tampilLs.length) return null;
+  const isi = tampilLs.length ? tampilLs.map(b => h('div', {cls: 'rbI'}, h('div', {cls: 'rbT'}, h('small', {}, wkt(b.waktu)), h('b', {}, rp(b.nominal))),
+      h('button', {cls: 'rbB', 'aria-label': 'Batalkan pembayaran ' + rp(b.nominal), onclick: () => mintaBatal(b, 'Pembayaran ' + k.toko + ' ' + rp(b.nominal))}, 'Batalkan')))
+    : [h('small', {cls: 'rbK'}, (S.byr && S.byr.data) ? 'Pembayaran Lama Sudah Diarsip' : 'Memuat Riwayat Bayar…')];
+  return h('div', {cls: 'rb'}, h('div', {cls: 'rbJ'}, 'Riwayat Bayar'), ...isi);
+}
+async function muatBayar() { // ambil sekali tiap ada perubahan sisa kasbon
+  const ks = (efektif() || {}).kasbon || [], sig = ks.map(k => k.id + ':' + k.sisa).join('|');
+  if (!ks.some(k => k.nominal !== k.sisa) || (S.byr && S.byr.sig === sig) || S.q.some(x => x.st === 'tunggu')) return;
+  S.byr = Object.assign(S.byr || {}, {sig});
+  const r = await api('bayarKasbon', {}, 'Ambil Riwayat Bayar'); if (r.ok) { S.byr.data = r.data; tampil(); } else S.byr.sig = '';
+}
 function kartuKasbon(k) {
   const sudah = k.nominal - k.sisa, box = h('div', {cls: 'bayarBox', hidden: true});
   const inp = h('input', {cls: 'rp', inputmode: 'numeric', placeholder: 'Ketik Jumlah Bayar', 'aria-label': 'Jumlah bayar'});
@@ -244,6 +260,7 @@ function kartuKasbon(k) {
     h('div', {cls: 'h'}, h('span', {}, k.toko + ' · ' + k.desk), h('span', {}, ang(k.nominal))),
     h('div', {cls: 's'}, wkt(k.waktu) + ' · ' + (sudah ? 'Sudah Bayar ' + ang(sudah) + ' · ' : 'Belum Bayar · ') + 'Sisa ' + ang(k.sisa) + (k.pend ? ' · Menunggu Kirim' : '') + (k.ket ? ' · ' + k.ket : '')),
     h('div', {cls: 'bar'}, h('i', {style: 'width:' + Math.round(sudah / k.nominal * 100) + '%'})),
+    riwBayar(k),
     h('div', {cls: 'b2'}, h('button', {onclick: () => { box.hidden = !box.hidden; if (!box.hidden) inp.focus(); }}, 'Bayar Sebagian'),
       h('button', {cls: 'ok', onclick: async () => { if (await tanya('Tandai Lunas?', k.toko + ' · ' + k.desk + ', sisa ' + rp(k.sisa) + ' dianggap lunas.', {ok: 'Lunas'})) { antre('lunas', {kasbonId: k.id}, 'Lunas ' + k.toko); kartuSelesai(true, 'Kasbon ' + k.toko + ' Lunas'); } }}, '✓ Lunas')),
     box);
@@ -260,8 +277,12 @@ function kartuLunas(x) {
 const hariIni = () => new Date().toLocaleDateString('sv-SE', {timeZone: 'Asia/Jakarta'});
 const tglMin = () => { const [y, m] = hariIni().split('-').map(Number), d = new Date(y, m - 3, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; };
 const keTgl = t => new Date(t).toLocaleDateString('sv-SE', {timeZone: 'Asia/Jakarta'});
-function aturTgl(el, nilai) { el.max = hariIni(); el.min = tglMin(); el.value = nilai || hariIni(); }
-const ambilTgl = el => (!el.value || el.value === hariIni()) ? '' : el.value;
+function aturTgl(el, nilai) { el.max = hariIni(); el.min = tglMin(); el.value = nilai || hariIni(); el.dataset.auto = nilai ? '0' : '1'; }
+// v1.25: kalau aplikasi dibiarkan terbuka sampai ganti hari, kolom tanggal yang tidak diubah sendiri ikut pindah ke hari ini
+function segarTgl() { $$('input[type=date]').forEach(el => { el.max = hariIni(); el.min = tglMin(); if (el.dataset.auto === '1' && el.value !== hariIni()) el.value = hariIni(); }); }
+document.addEventListener('change', e => { if (e.target.type === 'date') e.target.dataset.auto = e.target.value === hariIni() ? '1' : '0'; }, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) segarTgl(); });
+const ambilTgl = el => { segarTgl(); return (!el.value || el.value === hariIni()) ? '' : el.value; };
 function cekTgl(el) { const v = el.value || hariIni(); if (v > hariIni()) return 'Tanggal Tidak Boleh Di Masa Depan'; if (v < tglMin()) return 'Tanggal Terlalu Lama (Sudah Diarsip)'; return ''; }
 $$('.tgl').forEach(el => aturTgl(el));
 
