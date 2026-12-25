@@ -154,5 +154,11 @@ async function mulai() {
   else kartuSelesai(false, r.net ? 'Sinyal Putus. Data Yang Tampil Dari Simpanan Terakhir.' : r.pesan);
   kirimQ();
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+// v1.27: cek versi baru tiap aplikasi dibuka lagi; kalau ada, muat ulang otomatis sekali (antrean aman, tersimpan di HP)
+if ('serviceWorker' in navigator) {
+  const adaLama = !!navigator.serviceWorker.controller; let muat = false;
+  const muatUlang = () => { if (muat) return; const ketik = [...document.querySelectorAll('input,textarea')].some(x => x.value && x.type !== 'date' && x.offsetParent && x === document.activeElement); if (!ketik || document.hidden) { muat = true; location.reload(); } else document.addEventListener('visibilitychange', muatUlang, {once: true}); };
+  navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'}).then(reg => document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); })).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (adaLama) muatUlang(); });
+}
 S.tok ? mulai() : tampilLogin();
