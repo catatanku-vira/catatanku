@@ -3,7 +3,7 @@
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbymOvrKqSLhunIBj6cu1mX-2jX5Dtrnk0cwxJsa_9Iv4ei4qvnXkmB9Lhl5Hn3dujit/exec',
   CLIENT_ID: '568227159508-em7vtqrhr81kom8bvelr714veosgforp.apps.googleusercontent.com',
-  VERSI: '1.27'
+  VERSI: '1.28'
 };
 // ===============================================================
 
@@ -230,24 +230,30 @@ async function mintaBatal(o, teks) {
   kartuSelesai(true, 'Dibatalkan, Tinggal Catat Ulang Yang Benar');
   if (['kresek', 'peng', 'prib'].includes(S.layar)) muatRiwayat($('#s-' + S.layar + ' .riw'));
 }
-// v1.25: Riwayat Bayar di kartu kasbon + Batalkan per pembayaran (memakai batal_ yang sudah ada: sisa kembali naik)
+// v1.25/v1.28: Riwayat Bayar di kartu kasbon + Batalkan per pembayaran; pembayaran yang masih di antrean ikut tampil
 function riwBayar(k) {
-  const bt = new Set(S.q.filter(x => x.aksi === 'batal').map(x => x.data.id)), ls = ((S.byr || {}).data || {})[k.id] || [], tampilLs = ls.filter(b => !bt.has(b.id));
-  const sudah = k.nominal - k.sisa; if (!sudah && !tampilLs.length) return null;
-  const isi = tampilLs.length ? tampilLs.map(b => h('div', {cls: 'rbI'}, h('div', {cls: 'rbT'}, h('small', {}, wkt(b.waktu)), h('b', {}, rp(b.nominal))),
-      h('button', {cls: 'rbB', 'aria-label': 'Batalkan pembayaran ' + rp(b.nominal), onclick: () => mintaBatal(b, 'Pembayaran ' + k.toko + ' ' + rp(b.nominal))}, 'Batalkan')))
-    : [h('small', {cls: 'rbK'}, (S.byr && S.byr.data) ? 'Pembayaran Lama Sudah Diarsip' : 'Memuat Riwayat Bayar…')];
-  // v1.26: bisa dibuka-tutup (awalnya tertutup), posisinya diingat selama aplikasi terbuka
+  const bt = new Set(S.q.filter(x => x.aksi === 'batal').map(x => x.data.id)), ada = (S.byr || {}).data;
+  const srv = ((ada || {})[k.id] || []).filter(b => !bt.has(b.id));
+  const ant = S.q.filter(x => x.aksi === 'bayar' && x.data.kasbonId === k.id).map(x => ({waktu: new Date(x.t).toISOString(), nominal: Number(x.data.jumlah) || 0, antre: 1}));
+  const ls = srv.concat(ant), sudah = k.nominal - k.sisa; if (!sudah && !ls.length) return null;
+  const isi = ls.map(b => h('div', {cls: 'rbI'}, h('div', {cls: 'rbT'}, h('small', {}, wkt(b.waktu)), h('b', {}, rp(b.nominal))),
+    b.antre ? h('small', {cls: 'rbW'}, 'Menunggu Kirim') : h('button', {cls: 'rbB', 'aria-label': 'Batalkan pembayaran ' + rp(b.nominal), onclick: () => mintaBatal(b, 'Pembayaran ' + k.toko + ' ' + rp(b.nominal))}, 'Batalkan')));
+  const selisih = sudah - ls.reduce((s, b) => s + b.nominal, 0);
+  if (!ada) isi.push(h('small', {cls: 'rbK'}, 'Memuat Riwayat Bayar…'));
+  else if (selisih > 0) isi.push(h('small', {cls: 'rbK'}, rp(selisih) + ' Tidak Ada Rinciannya (Diubah Langsung Di Sheet Atau Dicatat Sebelum Fitur Ini)'));
+  // v1.26: bisa dibuka-tutup (awalnya tertutup); v1.28: tiap dibuka, daftar diambil baru dari server
   const bk = (S.rbBuka = S.rbBuka || new Set()).has(k.id), box = h('div', {cls: 'rbIsi', hidden: !bk}, ...isi);
-  const jdl = h('button', {cls: 'rbJ', 'aria-expanded': String(bk), onclick: () => { const b = box.hidden; box.hidden = !b; jdl.setAttribute('aria-expanded', String(b)); b ? S.rbBuka.add(k.id) : S.rbBuka.delete(k.id); }},
-    h('span', {}, 'Riwayat Bayar' + (tampilLs.length ? ' (' + tampilLs.length + ')' : '')), h('span', {cls: 'rbP', 'aria-hidden': 'true'}));
+  const jdl = h('button', {cls: 'rbJ', 'aria-expanded': String(bk), onclick: () => { const b = box.hidden; box.hidden = !b; jdl.setAttribute('aria-expanded', String(b)); if (b) { S.rbBuka.add(k.id); muatBayar(true); } else S.rbBuka.delete(k.id); }},
+    h('span', {}, 'Riwayat Bayar' + (ls.length ? ' (' + ls.length + ')' : '')), h('span', {cls: 'rbP', 'aria-hidden': 'true'}));
   return h('div', {cls: 'rb'}, jdl, box);
 }
-async function muatBayar() { // ambil sekali tiap ada perubahan sisa kasbon
+async function muatBayar(paksa) { // otomatis tiap sisa kasbon berubah; paksa = saat Riwayat Bayar dibuka
   const ks = (efektif() || {}).kasbon || [], sig = ks.map(k => k.id + ':' + k.sisa).join('|');
-  if (!ks.some(k => k.nominal !== k.sisa) || (S.byr && S.byr.sig === sig) || S.q.some(x => x.st === 'tunggu')) return;
-  S.byr = Object.assign(S.byr || {}, {sig});
-  const r = await api('bayarKasbon', {}, 'Ambil Riwayat Bayar'); if (r.ok) { S.byr.data = r.data; tampil(); } else S.byr.sig = '';
+  if (!paksa && (!ks.some(k => k.nominal !== k.sisa) || (S.byr && S.byr.sig === sig) || qJalan)) return;
+  if (S.byr && S.byr.ambil) return;
+  S.byr = Object.assign(S.byr || {}, {sig, ambil: 1});
+  const r = await api('bayarKasbon', {}, 'Ambil Riwayat Bayar'); S.byr.ambil = 0;
+  if (r.ok) { S.byr.data = r.data; tampil(); } else S.byr.sig = '';
 }
 function kartuKasbon(k) {
   const sudah = k.nominal - k.sisa, box = h('div', {cls: 'bayarBox', hidden: true});

@@ -164,3 +164,4 @@ dialog::backdrop{background:#0008}dialog p{margin:6px 0 10px;font-weight:600;tex
 .rb .rbJ{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:6px 0;min-height:36px;font:inherit;font-size:12px;font-weight:900;color:#9a6a1a;cursor:pointer}
 .rbP{width:8px;height:8px;border-right:2px solid #9a6a1a;border-bottom:2px solid #9a6a1a;transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .2s}.rbJ[aria-expanded=true] .rbP{transform:rotate(-135deg);margin:4px 4px 0 0}
 .rbIsi .rbI:first-child{border-top:1px dashed #f0d9a8}
+.rbW{font-size:12px;font-weight:900;color:#9a6a1a;white-space:nowrap}
