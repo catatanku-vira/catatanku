@@ -3,7 +3,7 @@
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbymOvrKqSLhunIBj6cu1mX-2jX5Dtrnk0cwxJsa_9Iv4ei4qvnXkmB9Lhl5Hn3dujit/exec',
   CLIENT_ID: '568227159508-em7vtqrhr81kom8bvelr714veosgforp.apps.googleusercontent.com',
-  VERSI: '1.28'
+  VERSI: '1.29'
 };
 // ===============================================================
 
@@ -183,7 +183,10 @@ function tampil() {
   isi($('#terakhir'), ter.length ? ter : [h('div', {cls: 'kosong'}, 'Belum Ada Catatan Bulan Ini')]);
   // kasbon belum lunas
   $('#nBelum').textContent = r.kasbon.length;
+  // v1.29: isian Bayar Sebagian yang sedang diketik tidak hilang saat daftar diperbarui dari server
+  const jaga = {}; $$('#pgBelum .card.k[data-id]').forEach(c => { const b = c.querySelector('.bayarBox'), inp = b && b.querySelector('input'); if (b && !b.hidden) jaga[c.dataset.id] = {v: inp.value, f: document.activeElement === inp, s: inp.selectionStart}; });
   isi($('#pgBelum'), r.kasbon.length ? r.kasbon.map(kartuKasbon) : [h('div', {cls: 'card kosong'}, 'Semua Sudah Lunas, Kapten!')]);
+  Object.entries(jaga).forEach(([id, j]) => { const c = $$('#pgBelum .card.k[data-id]').find(x => x.dataset.id === id), b = c && c.querySelector('.bayarBox'), inp = b && b.querySelector('input'); if (!inp) return; b.hidden = false; if (j.f) inp.focus({preventScroll: true}); inp.value = j.v; if (j.f) try { inp.setSelectionRange(j.s, j.s); } catch (_) {} }); // fokus dulu (kolom rupiah kosong saat diketuk), baru isi dikembalikan
   if (S.tok) setTimeout(muatBayar);
   saring($('#pgBelumW')); // pencarian tetap berlaku saat daftar diperbarui
   lencana();
@@ -266,7 +269,7 @@ function kartuKasbon(k) {
     kartuSelesai(true, 'Tersimpan Di HP, Sisa Jadi ' + rp(k.sisa - j));
   }}, 'Simpan Pembayaran');
   box.append(h('div', {cls: 'rpBox'}, inp, tombol000(inp)), sb); pasangRp(inp);
-  return h('div', {cls: 'card k adaPen', 'data-n': k.sisa}, k.pend ? null : pensil(Object.assign({jenis: 'pengeluaran', status: 'belum'}, k)),
+  return h('div', {cls: 'card k adaPen', 'data-n': k.sisa, 'data-id': k.id}, k.pend ? null : pensil(Object.assign({jenis: 'pengeluaran', status: 'belum'}, k)),
     h('div', {cls: 'h'}, h('span', {}, k.toko + ' · ' + k.desk), h('span', {}, ang(k.nominal))),
     h('div', {cls: 's'}, wkt(k.waktu) + ' · ' + (sudah ? 'Sudah Bayar ' + ang(sudah) + ' · ' : 'Belum Bayar · ') + 'Sisa ' + ang(k.sisa) + (k.pend ? ' · Menunggu Kirim' : '') + (k.ket ? ' · ' + k.ket : '')),
     h('div', {cls: 'bar'}, h('i', {style: 'width:' + Math.round(sudah / k.nominal * 100) + '%'})),
