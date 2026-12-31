@@ -3,7 +3,7 @@
 const CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbymOvrKqSLhunIBj6cu1mX-2jX5Dtrnk0cwxJsa_9Iv4ei4qvnXkmB9Lhl5Hn3dujit/exec',
   CLIENT_ID: '568227159508-em7vtqrhr81kom8bvelr714veosgforp.apps.googleusercontent.com',
-  VERSI: '1.29'
+  VERSI: '1.30'
 };
 // ===============================================================
 
@@ -265,6 +265,7 @@ function kartuKasbon(k) {
     const j = nilaiRp(inp);
     if (!j) return kartuSelesai(false, 'Isi Jumlah Bayar Dulu');
     if (j > k.sisa) return kartuSelesai(false, 'Melebihi Sisa Kasbon (' + rp(k.sisa) + ')');
+    box.hidden = true; inp.value = ''; inp.blur(); // v1.30: tutup & kosongkan dulu, supaya tidak dibuka lagi saat daftar diperbarui
     antre('bayar', {kasbonId: k.id, jumlah: j}, 'Bayar ' + k.toko);
     kartuSelesai(true, 'Tersimpan Di HP, Sisa Jadi ' + rp(k.sisa - j));
   }}, 'Simpan Pembayaran');
